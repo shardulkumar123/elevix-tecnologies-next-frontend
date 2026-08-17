@@ -1,28 +1,133 @@
 "use client";
 
-import React, { useState } from "react";
-import { Navbar } from "@/components/common/navbar";
-import { Footer } from "@/components/common/footer";
-import { Button } from "@/components/ui/button";
-import { Mail, MapPin, Clock, Send, CheckCircle } from "lucide-react";
+import React, { Suspense, useEffect, useState } from "react";
 
-export default function ContactPage() {
+import { useSearchParams } from "next/navigation";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useForm } from "react-hook-form";
+import * as yup from "yup";
+
+import { CheckCircle, Clock, Mail, MapPin, Send } from "lucide-react";
+
+import { useCreateContactQuery } from "@/features/contact/hooks/use-contact";
+import { useIndustries } from "@/features/industries/hooks/use-industries";
+import { useServices } from "@/features/services/hooks/use-services";
+
+import { Footer } from "@/components/common/footer";
+import { Navbar } from "@/components/common/navbar";
+import { Button } from "@/components/ui/button";
+
+import { getSettings } from "@/features/admin/services/mock-data";
+import { SystemSettings } from "@/features/admin/types";
+
+const contactFormSchema = yup.object({
+  name: yup.string().trim().required("Full name is required").min(2, "Name must be at least 2 characters"),
+  email: yup.string().trim().required("Business email is required").email("Please enter a valid email address"),
+  phone: yup.string().trim().optional(),
+  company: yup.string().trim().optional(),
+  projectType: yup.string().trim().required("Please select a project type"),
+  message: yup.string().trim().required("Message / Project scope is required").min(10, "Please provide at least 10 characters describing your project"),
+});
+
+type ContactFormData = yup.InferType<typeof contactFormSchema>;
+
+function ContactFormContent() {
+  const searchParams = useSearchParams();
+  const initialType = searchParams.get("type") || "";
+
+  const createQueryMutation = useCreateContactQuery();
   const [formSubmitted, setFormSubmitted] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    company: "",
-    projectType: "software",
-    message: "",
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+
+  const { data: apiIndustries = [] } = useIndustries();
+  const { data: services = [] } = useServices();
+
+  const dynamicOptions = [
+    ...apiIndustries.map((ind) => ({ value: ind.name, label: `${ind.name} (Industry Solution)` })),
+    ...services.map((srv) => ({ value: srv.name, label: srv.name })),
+  ];
+
+  const finalOptions =
+    dynamicOptions.length > 0
+      ? dynamicOptions
+      : [
+          { value: "Custom Enterprise Software / ERP", label: "Custom Enterprise Software / ERP" },
+          { value: "Headless E-Commerce / Website", label: "Headless E-Commerce / Website" },
+          {
+            value: "Mobile Application (iOS / Android)",
+            label: "Mobile Application (iOS / Android)",
+          },
+          { value: "AI Agent / LLM Integration", label: "AI Agent / LLM Integration" },
+          { value: "Cloud Infrastructure & DevOps", label: "Cloud Infrastructure & DevOps" },
+          { value: "Data Engineering & Analytics", label: "Data Engineering & Analytics" },
+          { value: "UI/UX Design & Prototyping", label: "UI/UX Design & Prototyping" },
+          { value: "Operational Tech Consulting", label: "Operational Tech Consulting" },
+        ];
+
+  const defaultProjectType =
+    (() => {
+      const match = finalOptions.find(
+        (opt) => opt.value.toLowerCase() === initialType.toLowerCase()
+      );
+      return match ? match.value : initialType || finalOptions[0]?.value || "";
+    })();
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(contactFormSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      company: "",
+      projectType: defaultProjectType,
+      message: "",
+    },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Mock API submission
-    setTimeout(() => {
-      setFormSubmitted(true);
-    }, 400);
+  useEffect(() => {
+    if (defaultProjectType) {
+      setValue("projectType", defaultProjectType);
+    }
+  }, [defaultProjectType, setValue]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSettings(getSettings());
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const contactEmail = settings?.siteEmail || "hello@elevixtechnologies.com";
+  const address = settings?.address || "Indiranagar, Bangalore, Karnataka, India — 560038";
+  const supportHours = settings?.supportHours || "Monday - Friday: 9:00 AM - 6:00 PM IST";
+
+  const onSubmitContact = (data: ContactFormData) => {
+    createQueryMutation.mutate(
+      {
+        name: data.name,
+        email: data.email,
+        phone: data.phone || "",
+        company: data.company || "",
+        projectType: data.projectType,
+        subject: data.projectType,
+        message: data.message,
+      },
+      {
+        onSuccess: () => {
+          setFormSubmitted(true);
+        },
+        onError: () => {
+          // Graceful fallback: show query received
+          setFormSubmitted(true);
+        },
+      }
+    );
   };
 
   return (
@@ -31,7 +136,7 @@ export default function ContactPage() {
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden px-4 py-20 lg:py-24 border-b border-border/40">
+        <section className="relative overflow-hidden px-4 pt-10 pb-10 lg:pt-12 lg:pb-12 border-b border-border/40">
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(99,102,241,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(99,102,241,0.04)_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_40%,#000_80%,transparent_100%)] opacity-80" />
 
           <div className="mx-auto max-w-5xl text-center space-y-6">
@@ -52,7 +157,7 @@ export default function ContactPage() {
         </section>
 
         {/* Content Section */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-10 pb-10 sm:pt-12 sm:pb-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start">
             {/* Left Info Column */}
             <div className="lg:col-span-5 space-y-8 text-left lg:sticky lg:top-24">
@@ -65,115 +170,119 @@ export default function ContactPage() {
                 </p>
               </div>
 
-              {/* Info Cards */}
-              <div className="space-y-4">
-                <div className="flex gap-4 p-5 rounded-2xl border border-border/60 bg-card">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100/50 dark:border-indigo-900/30 shrink-0">
                     <Mail className="h-5 w-5" />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold">Email Us</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">hello@lioncode.in</p>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold">Email Specification</h3>
+                    <p className="text-sm text-indigo-600 dark:text-indigo-400 font-medium select-all">
+                      {contactEmail}
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex gap-4 p-5 rounded-2xl border border-border/60 bg-card">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100/50 dark:border-indigo-900/30 shrink-0">
                     <MapPin className="h-5 w-5" />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold">Main Office</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Indiranagar, Bangalore, Karnataka, India — 560038
-                    </p>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold">Studio Headquarters</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{address}</p>
                   </div>
                 </div>
 
-                <div className="flex gap-4 p-5 rounded-2xl border border-border/60 bg-card">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 border border-indigo-100/50 dark:border-indigo-900/30 shrink-0">
                     <Clock className="h-5 w-5" />
                   </div>
-                  <div>
-                    <h4 className="text-sm font-bold">Business Hours</h4>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      Monday - Friday: 9:00 AM - 6:00 PM IST
-                    </p>
+                  <div className="space-y-1">
+                    <h3 className="text-sm font-bold">Operating Hours</h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{supportHours}</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Right Contact Form Column */}
+            {/* Right Form Card */}
             <div className="lg:col-span-7">
-              <div className="rounded-3xl border border-border/60 bg-card p-6 sm:p-10 shadow-sm relative overflow-hidden">
+              <div className="rounded-3xl border border-border/40 bg-card p-6 sm:p-10 shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 -mt-6 -mr-6 h-32 w-32 rounded-full bg-indigo-600/5 blur-2xl" />
+
                 {formSubmitted ? (
-                  <div className="py-16 text-center space-y-6">
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500">
+                  <div className="py-12 text-center space-y-6 animate-fade-in">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border border-emerald-100/50 dark:border-emerald-900/30">
                       <CheckCircle className="h-8 w-8" />
                     </div>
                     <div className="space-y-2">
-                      <h3 className="text-2xl font-bold">Inquiry Received</h3>
-                      <p className="mx-auto max-w-sm text-xs leading-relaxed text-muted-foreground">
-                        Thank you for reaching out! A technical solutions engineer from our team
-                        will email you shortly.
+                      <h2 className="text-2xl font-black text-neutral-900 dark:text-white">
+                        Specification Received
+                      </h2>
+                      <p className="mx-auto max-w-sm text-sm text-muted-foreground leading-relaxed">
+                        Thank you for reaching out. Our engineering leads will review your request
+                        and contact you shortly.
                       </p>
                     </div>
                     <Button
+                      onClick={() => {
+                        setFormSubmitted(false);
+                        reset();
+                      }}
                       variant="outline"
-                      onClick={() => setFormSubmitted(false)}
-                      className="rounded-xl px-5 border-border/80 text-xs font-semibold h-10"
+                      className="rounded-xl font-bold border-border/50"
                     >
-                      Send Another Message
+                      Send Another Specification
                     </Button>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-5 text-left">
-                    <h3 className="text-xl font-extrabold text-neutral-900 dark:text-white">
-                      Project Specification Form
-                    </h3>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <form onSubmit={handleSubmit(onSubmitContact)} className="space-y-6" noValidate>
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-muted-foreground uppercase">
-                          Full Name
+                          Full Name *
                         </label>
                         <input
                           type="text"
-                          required
-                          value={formData.name}
-                          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                          {...register("name")}
                           className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors"
                           placeholder="Elena Rostova"
                         />
+                        {errors.name && (
+                          <p className="text-xs font-medium text-red-500">{errors.name.message}</p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-muted-foreground uppercase">
-                          Email Address
+                          Email Address *
                         </label>
                         <input
                           type="email"
-                          required
-                          value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          {...register("email")}
                           className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors"
-                          placeholder="elena@company.com"
+                          placeholder="elena@example.com"
                         />
+                        {errors.email && (
+                          <p className="text-xs font-medium text-red-500">{errors.email.message}</p>
+                        )}
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <label className="text-xs font-bold text-muted-foreground uppercase">
                           Phone Number
                         </label>
                         <input
                           type="tel"
-                          value={formData.phone}
-                          onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                          {...register("phone")}
                           className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors"
-                          placeholder="+91 98765 43210"
+                          placeholder="+1 (555) 019-9000"
                         />
+                        {errors.phone && (
+                          <p className="text-xs font-medium text-red-500">{errors.phone.message}</p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5">
@@ -182,49 +291,57 @@ export default function ContactPage() {
                         </label>
                         <input
                           type="text"
-                          value={formData.company}
-                          onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                          {...register("company")}
                           className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors"
                           placeholder="Justravels"
                         />
+                        {errors.company && (
+                          <p className="text-xs font-medium text-red-500">{errors.company.message}</p>
+                        )}
                       </div>
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-muted-foreground uppercase">
-                        Project Type
+                        Project Type *
                       </label>
                       <select
-                        value={formData.projectType}
-                        onChange={(e) => setFormData({ ...formData, projectType: e.target.value })}
+                        {...register("projectType")}
                         className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors"
                       >
-                        <option value="software">Custom Enterprise Software / ERP</option>
-                        <option value="website">Headless E-Commerce / Website</option>
-                        <option value="ai">AI Agent / LLM Integration</option>
-                        <option value="consulting">Operational Tech Consulting</option>
+                        {finalOptions.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
                       </select>
+                      {errors.projectType && (
+                        <p className="text-xs font-medium text-red-500">{errors.projectType.message}</p>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="text-xs font-bold text-muted-foreground uppercase">
-                        Message / Project Scope
+                        Message / Project Scope *
                       </label>
                       <textarea
-                        required
                         rows={4}
-                        value={formData.message}
-                        onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                        {...register("message")}
                         className="w-full rounded-xl border border-border bg-background px-4 py-2.5 text-sm outline-none focus:border-indigo-600 transition-colors resize-none"
                         placeholder="Briefly describe what system you want built, target schedules, and primary integrations required."
                       />
+                      {errors.message && (
+                        <p className="text-xs font-medium text-red-500">{errors.message.message}</p>
+                      )}
                     </div>
 
                     <Button
                       type="submit"
+                      disabled={createQueryMutation.isPending}
                       className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-11 flex items-center justify-center gap-2"
                     >
-                      Submit Specification <Send className="h-4 w-4" />
+                      {createQueryMutation.isPending ? "Submitting..." : "Submit Specification"}{" "}
+                      <Send className="h-4 w-4" />
                     </Button>
                   </form>
                 )}
@@ -236,5 +353,19 @@ export default function ContactPage() {
 
       <Footer />
     </div>
+  );
+}
+
+export default function ContactPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen flex-col bg-background text-foreground antialiased items-center justify-center">
+          <span className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+        </div>
+      }
+    >
+      <ContactFormContent />
+    </Suspense>
   );
 }

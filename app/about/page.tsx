@@ -1,38 +1,59 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { Navbar } from "@/components/common/navbar";
-import { Footer } from "@/components/common/footer";
-import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield, Zap, Target, Heart, Award, BookOpen } from "lucide-react";
 
-const values = [
-  {
-    title: "Performance First",
-    desc: "We measure system speeds in milliseconds and page loading times in sub-seconds. Speed directly impacts conversions and business efficiency.",
-    icon: Zap,
-  },
-  {
-    title: "Secure-by-Design",
-    desc: "From strict role-based access controls to encrypted file handling, data integrity and compliance form the baseline of every architecture we deploy.",
-    icon: Shield,
-  },
-  {
-    title: "Client-Centric Collaboration",
-    desc: "We act as your technical engineering partners, translating business operations directly into custom, maintainable digital platforms.",
-    icon: Heart,
-  },
-];
+import Link from "next/link";
+
+import { ArrowRight, Heart, Shield, Target, Zap } from "lucide-react";
+
+import { useAbout } from "@/features/about/hooks/use-about";
+
+import { Footer } from "@/components/common/footer";
+import { Navbar } from "@/components/common/navbar";
+import { Button } from "@/components/ui/button";
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Zap,
+  Shield,
+  Heart,
+  Target,
+};
 
 export default function AboutPage() {
+  const { data: about, isLoading } = useAbout();
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col bg-background text-foreground antialiased">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center py-20">
+          <div className="flex flex-col items-center gap-3">
+            <span className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent" />
+            <span className="text-sm font-bold tracking-wide">Loading studio details...</span>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const title = about?.title || "";
+  const subtitle = about?.subtitle || "";
+  const description = about?.description || "";
+  const missionTitle = about?.missionTitle || "";
+  const missionPoints = about?.missionPoints || [];
+  const stats = about?.stats || [];
+  const values = about?.values || [];
+  const ctaTitle = about?.ctaTitle || "";
+  const ctaDescription = about?.ctaDescription || "";
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground antialiased transition-colors duration-300">
       <Navbar />
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="relative overflow-hidden px-4 py-20 lg:py-24 border-b border-border/40">
+        <section className="relative overflow-hidden px-4 pt-10 pb-10 lg:pt-12 lg:pb-12 border-b border-border/40">
           <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(99,102,241,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(99,102,241,0.04)_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_80%_60%_at_50%_40%,#000_80%,transparent_100%)] opacity-80" />
 
           <div className="mx-auto max-w-5xl text-center space-y-6">
@@ -40,78 +61,53 @@ export default function AboutPage() {
               Our Story
             </div>
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl text-neutral-900 dark:text-white">
-              Engineering High-Performance{" "}
+              {title}{" "}
               <span className="bg-gradient-to-r from-indigo-600 to-cyan-500 bg-clip-text text-transparent font-black">
-                Software
+                {subtitle}
               </span>
             </h1>
             <p className="mx-auto max-w-2xl text-lg text-muted-foreground leading-relaxed">
-              LionCode Technologies is a specialized software engineering studio building performant digital
-              tools, secure enterprise portals, and bespoke AI applications.
+              {description}
             </p>
           </div>
         </section>
 
         {/* Vision & Mission */}
-        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        <section className="mx-auto max-w-7xl px-4 pt-10 pb-10 sm:pt-12 sm:pb-12 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
             <div className="space-y-6 text-left">
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
                 <Target className="h-6 w-6" />
               </div>
               <h2 className="text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
-                Our Core Mission
+                {missionTitle}
               </h2>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                We believe that software should fit your business operations perfectly, rather than
-                forcing you to adjust your workflows to generic template solutions.
-              </p>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                Our focus remains squarely on software architecture, clean state management,
-                security boundaries, and responsive interfaces that load instantly across all form
-                factors.
-              </p>
+              {missionPoints.map((point, idx) => (
+                <p key={idx} className="text-sm leading-relaxed text-muted-foreground">
+                  {point}
+                </p>
+              ))}
             </div>
 
             <div className="grid grid-cols-2 gap-6 bg-muted/20 border border-border/40 p-8 rounded-3xl relative">
-              <div className="space-y-1 text-center sm:text-left">
-                <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">
-                  150+
-                </span>
-                <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide">
-                  Projects Delivered
-                </p>
-              </div>
-              <div className="space-y-1 text-center sm:text-left">
-                <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">
-                  50+
-                </span>
-                <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide">
-                  Active Clients
-                </p>
-              </div>
-              <div className="space-y-1 text-center sm:text-left">
-                <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">5+</span>
-                <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide">
-                  Years of Operations
-                </p>
-              </div>
-              <div className="space-y-1 text-center sm:text-left">
-                <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">
-                  99%
-                </span>
-                <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide">
-                  Client Retention
-                </p>
-              </div>
+              {stats.map((stat, idx) => (
+                <div key={idx} className="space-y-1 text-center sm:text-left">
+                  <span className="text-4xl font-black text-indigo-600 dark:text-indigo-400">
+                    {stat.value}
+                  </span>
+                  <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200 uppercase tracking-wide">
+                    {stat.label}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
         {/* Our Values */}
-        <section className="border-t border-b border-border/40 bg-muted/10 py-16 sm:py-24">
+        <section className="border-t border-b border-border/40 bg-muted/10 py-10 sm:py-14">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mx-auto max-w-3xl text-center space-y-4 mb-16">
+            <div className="mx-auto max-w-3xl text-center space-y-4 mb-8">
               <h2 className="text-xs font-semibold leading-7 text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
                 Our Principles
               </h2>
@@ -120,9 +116,9 @@ export default function AboutPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {values.map((val, idx) => {
-                const ValueIcon = val.icon;
+                const ValueIcon = ICON_MAP[val.icon] || Heart;
                 return (
                   <div
                     key={idx}
@@ -143,12 +139,10 @@ export default function AboutPage() {
         </section>
 
         {/* CTA section */}
-        <section className="mx-auto max-w-5xl px-4 py-20 sm:py-24 text-center space-y-8">
-          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Want to Collaborate with Us?
-          </h2>
+        <section className="mx-auto max-w-5xl px-4 py-10 sm:py-14 text-center space-y-8">
+          <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{ctaTitle}</h2>
           <p className="mx-auto max-w-xl text-muted-foreground text-sm leading-relaxed">
-            Let&apos;s build software that makes your business operations run automatically.
+            {ctaDescription}
           </p>
           <div className="flex justify-center gap-4">
             <Button

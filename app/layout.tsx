@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+
 import { QueryProvider } from "@/components/providers/query-provider";
 import { StoreProvider } from "@/components/providers/store-provider";
 import { ThemeSyncProvider } from "@/components/providers/theme-sync-provider";
+import { ToastProvider } from "@/components/ui/toast";
+
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -17,9 +20,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "LionCode Technologies | IT Services & Consulting",
+  title: "Elevix Technologies | IT Services & Consulting",
   description:
-    "Enterprise-grade software engineering, IT systems consulting, and state-of-the-art AI solutions.",
+    "Your digital transformation partner helping organizations establish and grow their online presence through custom Web Solutions, Business Software, and Digital Growth.",
 };
 
 export default function RootLayout({
@@ -35,7 +38,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <StoreProvider>
           <ThemeSyncProvider>
-            <QueryProvider>{children}</QueryProvider>
+            <QueryProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </QueryProvider>
           </ThemeSyncProvider>
         </StoreProvider>
       </body>

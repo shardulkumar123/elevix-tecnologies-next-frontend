@@ -1,76 +1,101 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+
 import Link from "next/link";
+
+import { Clock, Mail, MapPin } from "lucide-react";
+
+import { useServices } from "@/features/services/hooks/use-services";
+
 import { Logo } from "@/components/common/logo";
-import { Mail, MapPin, Clock } from "lucide-react";
+
+import { useSettings } from "@/features/settings/hooks/use-settings";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const { data: services = [] } = useServices();
+  const { data: settings } = useSettings();
+
+  const solutionsList =
+    services.length > 0
+      ? services.slice(0, 5).map((s) => ({ id: s.id, name: s.name, href: "/services" }))
+      : [
+          { id: "fallback-1", name: "Hospitality POS & Booking", href: "/services" },
+          { id: "fallback-2", name: "Manufacturing & ERP", href: "/services" },
+          { id: "fallback-3", name: "Inventory & Operations", href: "/services" },
+          { id: "fallback-4", name: "E-Commerce Storefronts", href: "/services" },
+          { id: "fallback-5", name: "Custom Admin Portals", href: "/services" },
+        ];
+
+  const brandName = settings?.siteName || "Elevix Technologies";
+  const contactEmail = settings?.siteEmail || "hello@elevixtechnologies.com";
+  const contactPhone = settings?.contactPhone || "+91 98765 43210";
+  const address = settings?.address || "Indiranagar, Bangalore, Karnataka, India — 560038";
+  const supportHours = settings?.supportHours || "Mon - Fri: 9:00 AM - 6:00 PM IST";
 
   return (
     <footer className="mt-auto border-t border-border/60 bg-muted/20 dark:bg-zinc-950/20">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-8">
-          
           {/* Brand Info Column */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600/10 dark:bg-indigo-600/20 p-1 border border-indigo-500/20">
-                <Logo size={28} />
-              </div>
-              <span className="text-lg font-black tracking-tight text-neutral-900 dark:text-white">
-                LionCode Technologies
-              </span>
+          <div className="lg:col-span-2 space-y-4">
+            <div className="flex items-center gap-3 -mb-2">
+              <Logo height={80} />
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-sm">
-              We engineer custom software systems, automation pipelines, and high-performance applications designed to scale with your business requirements.
+              We engineer custom software systems, automation pipelines, and high-performance
+              applications designed to scale with your business requirements.
             </p>
             {/* Contact Details */}
             <div className="space-y-2.5 text-xs text-muted-foreground">
               <div className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 shrink-0 text-indigo-500" />
-                <span>Indiranagar, Bangalore, Karnataka, India — 560038</span>
+                <span>{address}</span>
               </div>
-              <div className="flex items-center gap-2.5">
-                <Mail className="h-4 w-4 shrink-0 text-indigo-500" />
-                <a href="mailto:hello@lioncode.in" className="hover:text-foreground transition-colors">
-                  hello@lioncode.in
-                </a>
-              </div>
+              {contactEmail && (
+                <div className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 shrink-0 text-indigo-500" />
+                  <a
+                    href={`mailto:${contactEmail}`}
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {contactEmail}
+                  </a>
+                </div>
+              )}
+              {contactPhone && (
+                <div className="flex items-center gap-2.5">
+                  <span className="text-[10px] font-bold text-indigo-500 w-4 shrink-0">Tel</span>
+                  <span>{contactPhone}</span>
+                </div>
+              )}
               <div className="flex items-center gap-2.5">
                 <Clock className="h-4 w-4 shrink-0 text-indigo-500" />
-                <span>Mon - Fri: 9:00 AM - 6:00 PM IST</span>
+                <span>{supportHours}</span>
               </div>
             </div>
           </div>
 
-          {/* Column 2: Services */}
+          {/* Column 2: Offerings */}
           <div className="space-y-4">
             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
-              Solutions
+              Offerings
             </h4>
             <ul className="space-y-2.5 text-xs text-muted-foreground">
               <li>
-                <Link href="/services" className="hover:text-foreground transition-colors">
-                  Hospitality POS & Booking
+                <Link href="/services#web-solutions" className="hover:text-foreground transition-colors">
+                  Web Solutions
                 </Link>
               </li>
               <li>
-                <Link href="/services" className="hover:text-foreground transition-colors">
-                  Manufacturing & ERP
+                <Link href="/services#business-software" className="hover:text-foreground transition-colors">
+                  Business Software
                 </Link>
               </li>
               <li>
-                <Link href="/services" className="hover:text-foreground transition-colors">
-                  Inventory & Operations
-                </Link>
-              </li>
-              <li>
-                <Link href="/services" className="hover:text-foreground transition-colors">
-                  E-Commerce Storefronts
-                </Link>
-              </li>
-              <li>
-                <Link href="/services" className="hover:text-foreground transition-colors">
-                  Custom Admin Portals
+                <Link href="/services#digital-growth" className="hover:text-foreground transition-colors">
+                  Digital Growth
                 </Link>
               </li>
             </ul>
@@ -128,13 +153,13 @@ export function Footer() {
               </li>
             </ul>
           </div>
-
         </div>
 
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-border/40 flex flex-col items-center justify-between gap-4 sm:flex-row text-xs text-muted-foreground">
           <p className="text-center sm:text-left">
-            &copy; {currentYear} LionCode Technologies Inc. All rights reserved. High-performance software engineering.
+            &copy; {currentYear} {brandName} Inc. All rights reserved. High-performance software
+            engineering.
           </p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-foreground transition-colors">

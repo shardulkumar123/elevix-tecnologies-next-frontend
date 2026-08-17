@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Moon, Sun } from "lucide-react";
+
+import { Logo } from "@/components/common/logo";
 import { Button } from "@/components/ui/button";
+
 import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { toggleTheme } from "@/lib/redux/slices/theme-slice";
-import { usePathname } from "next/navigation";
-import { Sun, Moon } from "lucide-react";
-import { Logo } from "@/components/common/logo";
 
 export function Navbar() {
   const dispatch = useAppDispatch();
@@ -14,6 +17,8 @@ export function Navbar() {
   const pathname = usePathname();
 
   const navItems = [
+    // { name: "Products", href: "/products/travelerp" },
+    { name: "Home", href: "/" },
     { name: "Services", href: "/services" },
     { name: "Industries", href: "/industries" },
     { name: "Projects", href: "/projects" },
@@ -27,13 +32,8 @@ export function Navbar() {
       <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand/Logo */}
         <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center space-x-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600/10 dark:bg-indigo-600/20 p-1 border border-indigo-500/20">
-              <Logo size={32} />
-            </div>
-            <span className="text-xl font-extrabold tracking-tight text-neutral-900 dark:text-white">
-              LionCode Technologies
-            </span>
+          <Link href="/" className="flex items-center">
+            <Logo height={80} />
           </Link>
         </div>
 
@@ -60,19 +60,21 @@ export function Navbar() {
         {/* Action Controls */}
         <div className="flex items-center gap-3">
           {/* Theme Toggle Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => dispatch(toggleTheme())}
-            aria-label="Toggle Theme"
-            className="rounded-full relative w-9 h-9 flex items-center justify-center border border-border/40 hover:bg-muted"
-          >
-            {theme === "dark" ? (
-              <Sun className="h-[1.2rem] w-[1.2rem] text-amber-500 transition-all duration-300" />
-            ) : (
-              <Moon className="h-[1.2rem] w-[1.2rem] text-neutral-800 dark:text-neutral-200 transition-all duration-300" />
-            )}
-          </Button>
+          {pathname !== "/" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => dispatch(toggleTheme())}
+              aria-label="Toggle Theme"
+              className="rounded-full relative w-9 h-9 flex items-center justify-center border border-border/40 hover:bg-muted"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-[1.2rem] w-[1.2rem] text-amber-500 transition-all duration-300" />
+              ) : (
+                <Moon className="h-[1.2rem] w-[1.2rem] text-neutral-800 dark:text-neutral-200 transition-all duration-300" />
+              )}
+            </Button>
+          )}
 
           <Button
             size="sm"

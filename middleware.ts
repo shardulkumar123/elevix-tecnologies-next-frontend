@@ -1,42 +1,79 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 export function middleware(request: NextRequest) {
-  const isComingSoon = process.env.NEXT_PUBLIC_COMING_SOON === "true";
+  const host = request.headers.get("host");
+  const { pathname } = request.nextUrl;
 
-  if (isComingSoon) {
-    const { pathname } = request.nextUrl;
+  const isAdminSubdomain = host?.startsWith("admin.");
 
-    // Allow requests to:
-    // - /coming-soon
-    // - static files inside _next (CSS, JS, media)
-    // - API routes
-    // - static assets with extensions (like favicon.ico, logo, images)
-    if (
-      pathname.startsWith("/coming-soon") ||
-      pathname.startsWith("/_next") ||
-      pathname.startsWith("/api") ||
-      pathname.includes(".")
-    ) {
-      return NextResponse.next();
+  // Handle admin subdomain routing
+  if (isAdminSubdomain) {
+    let targetPath = `/admin${pathname === "/" ? "" : pathname}`;
+    if (pathname.startsWith("/admin")) {
+      const newPath = pathname.replace(/^\/admin/, "") || "/";
+      targetPath = `/admin${newPath === "/" ? "" : newPath}`;
     }
 
-    // Redirect everything else to /coming-soon
-    return NextResponse.redirect(new URL("/coming-soon", request.url));
+    const response = NextResponse.rewrite(new URL(targetPath, request.url));
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("X-Frame-Options", "DENY");
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    return response;
   }
 
-  return NextResponse.next();
+  // Handle maintenance mode check (applies to all non-admin routes except /maintenance)
+  const maintenanceModeCookie = request.cookies.get("elevix_maintenance_mode")?.value;
+  const isMaintenanceActive = maintenanceModeCookie === "true";
+
+  const isAdminRoute = pathname.startsWith("/admin");
+  const isMaintenanceRoute = pathname === "/maintenance";
+
+  if (isMaintenanceActive && !isAdminRoute && !isMaintenanceRoute) {
+    return NextResponse.redirect(new URL("/maintenance", request.url));
+  }
+
+  if (!isMaintenanceActive && isMaintenanceRoute) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const isDev = process.env.NODE_ENV !== "production";
+
+  // Content Security Policy
+  const cspHeader = `
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' 'unsafe-eval';
+    style-src 'self' 'unsafe-inline';
+    img-src 'self' data: blob: https:;
+    font-src 'self' data:;
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+    frame-ancestors 'none';
+    connect-src 'self' https: wss: http: ws:;
+    upgrade-insecure-requests;
+  `
+    .replace(/\s{2,}/g, " ")
+    .trim();
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
+
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set("Content-Security-Policy", cspHeader);
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+
+  return response;
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
-  ],
+  matcher: ["/((?!api|_next|static|images|favicon.ico|.*\\..*).*)"],
 };

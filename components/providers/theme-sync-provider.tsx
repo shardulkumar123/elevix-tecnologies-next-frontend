@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useAppSelector, useAppDispatch } from "@/lib/redux/hooks";
+
+import { useAppDispatch, useAppSelector } from "@/lib/redux/hooks";
 import { syncThemeFromStorage } from "@/lib/redux/slices/theme-slice";
 
 interface ThemeSyncProviderProps {
@@ -23,7 +24,9 @@ export function ThemeSyncProvider({ children }: ThemeSyncProviderProps) {
       const root = window.document.documentElement;
       if (theme === "dark") {
         root.classList.add("dark");
+        root.classList.remove("light");
       } else {
+        root.classList.add("light");
         root.classList.remove("dark");
       }
     }
