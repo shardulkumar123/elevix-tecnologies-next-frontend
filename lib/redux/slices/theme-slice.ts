@@ -1,4 +1,4 @@
-import { PayloadAction, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
 export type ThemeMode = "light" | "dark";
 
@@ -7,7 +7,7 @@ interface ThemeState {
 }
 
 const initialState: ThemeState = {
-  mode: "light", // Server-side fallback to avoid hydration mismatch
+  mode: "dark", // Always dark
 };
 
 export const themeSlice = createSlice({
@@ -15,26 +15,15 @@ export const themeSlice = createSlice({
   initialState,
   reducers: {
     toggleTheme: (state) => {
-      state.mode = state.mode === "light" ? "dark" : "light";
-      if (typeof window !== "undefined") {
-        localStorage.setItem("elevix_theme", state.mode);
-      }
+      state.mode = "dark";
     },
-    setTheme: (state, action: PayloadAction<ThemeMode>) => {
-      state.mode = action.payload;
-      if (typeof window !== "undefined") {
-        localStorage.setItem("elevix_theme", action.payload);
-      }
+    setTheme: (state) => {
+      state.mode = "dark";
     },
     syncThemeFromStorage: (state) => {
+      state.mode = "dark";
       if (typeof window !== "undefined") {
-        const saved = localStorage.getItem("elevix_theme") as ThemeMode | null;
-        if (saved === "light" || saved === "dark") {
-          state.mode = saved;
-        } else {
-          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          state.mode = prefersDark ? "dark" : "light";
-        }
+        localStorage.setItem("elevix_theme", "dark");
       }
     },
   },
