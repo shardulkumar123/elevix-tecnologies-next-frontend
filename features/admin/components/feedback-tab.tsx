@@ -299,7 +299,7 @@ export function FeedbackTab() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Justravels"
+                    placeholder="e.g. Company Name"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
                     className="w-full rounded-xl border border-border bg-background px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
