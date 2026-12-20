@@ -76,7 +76,7 @@ export const useServices = () => {
             if (Date.now() - timestamp < CACHE_TTL) {
               return data;
             }
-          } catch (e) {
+          } catch {
             // Ignore parse errors
           }
         }

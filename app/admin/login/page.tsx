@@ -1,10 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
-import { useRouter } from "next/navigation";
-
-import { LOCAL_STORAGE_KEYS } from "@/constants";
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import Image from "next/image";
 
@@ -17,7 +14,6 @@ import { GuestGuard } from "@/features/auth/components/guest-guard";
 import { useAuth } from "@/features/auth/context/auth-context";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const { login } = useAuth();
   const loginMutation = useLogin();
   const [email, setEmail] = useState("");
@@ -88,10 +84,6 @@ export default function AdminLoginPage() {
         statusCode?: number;
         validationDetails?: string[];
       };
-      console.warn(
-        "Backend auth failed or is offline. Falling back to local offline sandbox simulation:",
-        error
-      );
 
       // If validation details exist, route them to field errors
       if (error.statusCode === 400 && error.validationDetails) {
@@ -110,35 +102,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      // 2. Offline simulation fallback: Allow testing with seeded roles
-      if (
-        (email === "shardul@elevixtechnologies.com" ||
-          email === "aditya@elevixtechnologies.com" ||
-          email === "neha.s@elevixtechnologies.com" ||
-          email === "rohan.v@elevixtechnologies.com") &&
-        password === "admin123"
-      ) {
-        const role =
-          email === "shardul@elevixtechnologies.com" || email === "aditya@elevixtechnologies.com"
-            ? "ADMIN"
-            : "EDITOR";
-        const simulatedPayload = {
-          sub: "simulated_id",
-          email,
-          role,
-          exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24, // 24 hours
-        };
-        const base64Payload = window.btoa(JSON.stringify(simulatedPayload));
-        const simulatedToken = `simulated_header.${base64Payload}.simulated_signature`;
-
-        login(simulatedToken);
-        setSuccessMsg("Logged in successfully (Offline Sandbox)! Redirecting...");
-      } else {
-        setErrorMsg(
-          error.message ||
-            "Invalid credentials. Use 'shardul@elevixtechnologies.com' and 'admin123' to test offline."
-        );
-      }
+      setErrorMsg(error.message || "Invalid email or password.");
     } finally {
       setIsLoading(false);
     }

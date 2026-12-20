@@ -19,12 +19,14 @@ export const GuestGuard: React.FC<GuestGuardProps> = ({ children }) => {
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      // If user is logged in, redirect them to the dashboard or requested page
-      let redirect = searchParams.get("redirect") || "/admin";
-      // Avoid infinite redirect loops back to login page
-      if (redirect.includes("/admin/login")) {
-        redirect = "/admin";
-      }
+      // Prevent open redirects: allow only safe relative internal paths
+      const rawRedirect = searchParams.get("redirect") || "/admin";
+      const isSafePath =
+        rawRedirect.startsWith("/") &&
+        !rawRedirect.startsWith("//") &&
+        !rawRedirect.startsWith("/\\") &&
+        !rawRedirect.includes("/admin/login");
+      const redirect = isSafePath ? rawRedirect : "/admin";
       router.push(redirect);
     }
   }, [isLoading, isAuthenticated, router, searchParams]);

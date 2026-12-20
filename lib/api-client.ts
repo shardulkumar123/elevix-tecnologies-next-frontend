@@ -1,10 +1,11 @@
-import { ERROR_MESSAGES, LOCAL_STORAGE_KEYS } from "@/constants";
+import { ERROR_MESSAGES } from "@/constants";
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
@@ -13,31 +14,40 @@ export const axiosInstance = axios.create({
 
 export const apiClient = axiosInstance;
 
-// Request Interceptor: Attach authentication token if available
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    if (typeof window !== "undefined") {
-      const token = localStorage.getItem(LOCAL_STORAGE_KEYS.token);
-      if (token && config.headers) {
-        config.headers.Authorization = `Bearer ${token}`;
-      }
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
 
-// Response Interceptor: standard error handling
+// Response Interceptor: handle token refresh & standard error handling
 apiClient.interceptors.response.use(
   (response) => response.data,
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
+    const originalRequest = error.config as RetryableRequestConfig | undefined;
+
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes("/auth/login") &&
+      !originalRequest.url?.includes("/auth/refresh")
+    ) {
+      originalRequest._retry = true;
+      try {
+        await axios.post(
+          `${API_BASE_URL}/auth/refresh`,
+          {},
+          { withCredentials: true, timeout: 10000 }
+        );
+        return apiClient(originalRequest);
+      } catch {
+        // Refresh failed; fall through to standard 401 error
+      }
+    }
+
     let message: string = ERROR_MESSAGES.generic;
     let validationDetails: string[] | undefined = undefined;
 
     if (error.response) {
-      // Server responded with non-2xx code
       const data = error.response.data as { message?: string | string[] } | undefined;
       if (data?.message) {
         if (Array.isArray(data.message)) {
@@ -49,14 +59,7 @@ apiClient.interceptors.response.use(
       } else {
         message = error.message;
       }
-
-      // Handle 401 Unauthorized
-      if (error.response.status === 401 && typeof window !== "undefined") {
-        localStorage.removeItem(LOCAL_STORAGE_KEYS.token);
-        // Optional: window.location.href = '/login';
-      }
     } else if (error.request) {
-      // Request was made but no response received
       message = ERROR_MESSAGES.network;
     }
 

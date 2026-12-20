@@ -1,12 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import Link from "next/link";
 
 import { Clock, Mail, MapPin } from "lucide-react";
-
-import { useServices } from "@/features/services/hooks/use-services";
 
 import { Logo } from "@/components/common/logo";
 
@@ -14,19 +12,7 @@ import { useSettings } from "@/features/settings/hooks/use-settings";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
-  const { data: services = [] } = useServices();
   const { data: settings } = useSettings();
-
-  const solutionsList =
-    services.length > 0
-      ? services.slice(0, 5).map((s) => ({ id: s.id, name: s.name, href: "/services" }))
-      : [
-          { id: "fallback-1", name: "Hospitality POS & Booking", href: "/services" },
-          { id: "fallback-2", name: "Manufacturing & ERP", href: "/services" },
-          { id: "fallback-3", name: "Inventory & Operations", href: "/services" },
-          { id: "fallback-4", name: "E-Commerce Storefronts", href: "/services" },
-          { id: "fallback-5", name: "Custom Admin Portals", href: "/services" },
-        ];
 
   const brandName = settings?.siteName || "Elevix Technologies";
   const contactEmail = settings?.siteEmail || "hello@elevixtechnologies.com";

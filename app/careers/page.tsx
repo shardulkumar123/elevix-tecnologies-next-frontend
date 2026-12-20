@@ -42,7 +42,7 @@ const perks = [
 ];
 
 export default function CareersPage() {
-  const { data: apiJobs = [], isLoading } = useCareers();
+  const { data: apiJobs = [] } = useCareers();
   const [activeDept, setActiveDept] = useState("All");
   const [expandedJobs, setExpandedJobs] = useState<string[]>([]);
 

@@ -12,19 +12,13 @@ import {
   CalendarDays,
   CheckCircle,
   CheckCircle2,
-  Clock,
   Cpu,
   Factory,
   GitMerge,
   Globe,
   Heart,
-  Hotel,
   LayoutDashboard,
-  Mail,
-  MapPin,
   Package,
-  Phone,
-  Plane,
   Play,
   Quote,
   Send,
@@ -56,8 +50,7 @@ import MaintenancePage from "./maintenance/page";
 
 import { useAppSelector } from "@/lib/redux/hooks";
 
-import { getSettings } from "@/features/admin/services/mock-data";
-import { Project, SystemSettings } from "@/features/admin/types";
+import { Project } from "@/features/admin/types";
 
 import { getFeedback } from "@/features/admin/services/mock-data";
 
@@ -93,57 +86,6 @@ const getIndustryColorStyles = (colorStr?: string) => {
   }
   return "bg-indigo-500/10 text-indigo-500 dark:bg-indigo-500/20";
 };
-
-const PRODUCTS_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Plane,
-  Hotel,
-  Utensils,
-};
-
-const products = [
-  {
-    title: "Elevix Travel Engine",
-    tagline: "Global Booking System",
-    desc: "A unified booking solution for agencies and tour operators. Integrated directly with Sabre and Amadeus GDS, offering multi-currency checkouts and real-time inventory management.",
-    features: [
-      "Amadeus & Sabre GDS Integration",
-      "Dynamic Tour & Itinerary Builder",
-      "Automated Agent Commission Ledger",
-    ],
-    color: "from-blue-600 to-cyan-500",
-    colorBg: "bg-blue-500/10 border-blue-500/20 text-blue-500",
-    icon: "Plane",
-    stats: "45% faster booking flows",
-  },
-  {
-    title: "Elevix Hotel PMS",
-    tagline: "Property Management System",
-    desc: "An all-in-one property management dashboard that controls reservations, coordinates housekeeping dispatch, manages room billing grids, and integrates guest check-in portals.",
-    features: [
-      "Real-Time Room Status Matrix",
-      "Automated Housekeeping Queues",
-      "Channel Manager Synced Instantly",
-    ],
-    color: "from-indigo-600 to-purple-500",
-    colorBg: "bg-indigo-500/10 border-indigo-500/20 text-indigo-500",
-    icon: "Hotel",
-    stats: "50% reservation speedup",
-  },
-  {
-    title: "Elevix POS & Table Ordering",
-    tagline: "Food & Beverage Operations",
-    desc: "A contactless customer ordering platform for restaurants and cafés. Pairs immediate QR-code ordering directly with kitchen displays and loyalty point tracking.",
-    features: [
-      "Contactless QR-Code Table Ordering",
-      "Kitchen Display System (KDS) Feed",
-      "Customer Loyalty Engine Built-In",
-    ],
-    color: "from-orange-600 to-red-500",
-    colorBg: "bg-orange-500/10 border-orange-500/20 text-orange-500",
-    icon: "Utensils",
-    stats: "30% reduced manual labor",
-  },
-];
 
 const contactFormSchema = yup.object({
   name: yup.string().trim().required("Full name is required").min(2, "Name must be at least 2 characters"),

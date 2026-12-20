@@ -5,6 +5,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { useRouter } from "next/navigation";
 
 import { LOCAL_STORAGE_KEYS } from "@/constants";
+import { axiosInstance } from "@/lib/api-client";
 
 import { DecodedUser, decodeToken, isTokenExpired } from "../utils/jwt";
 
@@ -14,33 +15,26 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (token: string) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEYS.token);
-      if (stored && !isTokenExpired(stored)) return stored;
-    }
-    return null;
-  });
-
-  const [user, setUser] = useState<DecodedUser | null>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem(LOCAL_STORAGE_KEYS.token);
-      if (stored && !isTokenExpired(stored)) return decodeToken(stored);
-    }
-    return null;
-  });
-
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<DecodedUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.token);
+  const logout = useCallback(async () => {
+    try {
+      await axiosInstance.post("/auth/logout");
+    } catch {
+      // Ignore network errors during logout cleanup
+    }
+    if (typeof window !== "undefined") {
+      localStorage.removeItem(LOCAL_STORAGE_KEYS.token);
+    }
     setToken(null);
     setUser(null);
     setIsLoading(false);
@@ -48,49 +42,65 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [router]);
 
   const login = useCallback((newToken: string) => {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.token, newToken);
+    if (typeof window !== "undefined") {
+      // Ensure legacy token key is removed from localStorage; session uses HttpOnly cookies
+      localStorage.removeItem(LOCAL_STORAGE_KEYS.token);
+    }
     setToken(newToken);
     const decoded = decodeToken(newToken);
     setUser(decoded);
     setIsLoading(false);
   }, []);
 
-  // Initialize auth state from localStorage on load
+  // Initialize auth state from server HttpOnly session cookie
   useEffect(() => {
-    const initializeAuth = () => {
+    let active = true;
+    const initializeAuth = async () => {
       try {
-        const storedToken = localStorage.getItem(LOCAL_STORAGE_KEYS.token);
-        if (storedToken) {
-          if (isTokenExpired(storedToken)) {
-            console.warn("Stored token is expired. Logging out.");
-            logout();
-          } else {
-            setToken(storedToken);
-            const decoded = decodeToken(storedToken);
-            setUser(decoded);
-          }
+        if (typeof window !== "undefined") {
+          localStorage.removeItem(LOCAL_STORAGE_KEYS.token);
         }
-      } catch (e) {
-        console.error("Failed to initialize auth state:", e);
+        const profile = (await axiosInstance.get("/auth/me")) as unknown as {
+          id: string;
+          email: string;
+          role: "ADMIN" | "EDITOR";
+        };
+        if (active && profile?.id) {
+          setUser({
+            id: profile.id,
+            email: profile.email,
+            role: profile.role,
+          });
+        }
+      } catch {
+        if (active) {
+          setUser(null);
+          setToken(null);
+        }
       } finally {
-        setIsLoading(false);
+        if (active) {
+          setIsLoading(false);
+        }
       }
     };
 
     initializeAuth();
-  }, [logout]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  // Periodic token expiration check
+  // Periodic token expiration check when in-memory token is present
   useEffect(() => {
     if (!token) return;
 
     const checkExpiration = () => {
       if (isTokenExpired(token)) {
-        logout();
+        void logout();
       }
     };
 
-    const interval = setInterval(checkExpiration, 60000); // Check every minute
+    const interval = setInterval(checkExpiration, 60000);
     return () => clearInterval(interval);
   }, [token, logout]);
 

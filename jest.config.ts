@@ -1,20 +1,35 @@
+import fs from "fs";
+import path from "path";
 import nextJest from "next/jest.js";
 
 import type { Config } from "jest";
 
-const createJestConfig = nextJest({
-  // Path to Next.js app to load next.config.js and .env files
-  dir: "./",
-});
+const hasNativeSwc = fs.existsSync(
+  path.join(
+    process.cwd(),
+    "node_modules/@next/swc-darwin-arm64/next-swc.darwin-arm64.node"
+  )
+);
 
-const config: Config = {
+const baseConfig: Config = {
   coverageProvider: "v8",
   testEnvironment: "jsdom",
   setupFilesAfterEnv: ["<rootDir>/jest.setup.ts"],
   moduleNameMapper: {
-    // Handle path aliases
     "^@/(.*)$": "<rootDir>/$1",
   },
 };
 
-export default createJestConfig(config);
+const createJestConfig = nextJest({
+  dir: "./",
+});
+
+const fallbackConfig: Config = {
+  ...baseConfig,
+  transform: {
+    "^.+\\.(ts|tsx|js|jsx|mjs)$": "<rootDir>/jest.ts-transformer.cjs",
+  },
+  transformIgnorePatterns: ["/node_modules/"],
+};
+
+export default hasNativeSwc ? createJestConfig(baseConfig) : fallbackConfig;

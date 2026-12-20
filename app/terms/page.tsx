@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { Footer } from "@/components/common/footer";
 import { Navbar } from "@/components/common/navbar";
