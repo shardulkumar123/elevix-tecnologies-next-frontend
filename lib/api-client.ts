@@ -18,7 +18,53 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
 }
 
-// Response Interceptor: handle token refresh & standard error handling
+function toUserFriendlyMessage(
+  statusCode: number | undefined,
+  rawMessage: string | undefined,
+  requestUrl?: string
+): string {
+  const isLoginRequest = requestUrl?.includes("/auth/login");
+
+  if (statusCode === 401) {
+    return isLoginRequest ? ERROR_MESSAGES.invalidCredentials : ERROR_MESSAGES.unauthorized;
+  }
+  if (statusCode === 403) {
+    return ERROR_MESSAGES.forbidden;
+  }
+  if (statusCode === 404) {
+    return ERROR_MESSAGES.notFound;
+  }
+  if (statusCode === 413) {
+    return ERROR_MESSAGES.payloadTooLarge;
+  }
+  if (statusCode === 429) {
+    return ERROR_MESSAGES.rateLimited;
+  }
+  if (statusCode && statusCode >= 500) {
+    return ERROR_MESSAGES.server;
+  }
+
+  if (rawMessage) {
+    const lower = rawMessage.toLowerCase();
+    if (lower.includes("throttler") || lower.includes("too many requests")) {
+      return ERROR_MESSAGES.rateLimited;
+    }
+    if (lower.includes("internal server error")) {
+      return ERROR_MESSAGES.server;
+    }
+    if (lower.includes("timeout")) {
+      return ERROR_MESSAGES.timeout;
+    }
+    if (lower.startsWith("request failed with status code")) {
+      return ERROR_MESSAGES.generic;
+    }
+    return rawMessage;
+  }
+
+  return ERROR_MESSAGES.generic;
+}
+
+// Response Interceptor: handle token refresh & standard user-friendly error handling
 apiClient.interceptors.response.use(
   (response) => response.data,
   async (error: AxiosError) => {
@@ -49,16 +95,24 @@ apiClient.interceptors.response.use(
 
     if (error.response) {
       const data = error.response.data as { message?: string | string[] } | undefined;
+      let rawMessage: string | undefined;
+
       if (data?.message) {
         if (Array.isArray(data.message)) {
           validationDetails = data.message;
-          message = data.message.join(". ");
+          rawMessage = data.message.join(". ");
         } else {
-          message = data.message;
+          rawMessage = data.message;
         }
-      } else {
-        message = error.message;
       }
+
+      message = toUserFriendlyMessage(
+        error.response.status,
+        rawMessage,
+        originalRequest?.url
+      );
+    } else if (error.code === "ECONNABORTED" || error.message?.toLowerCase().includes("timeout")) {
+      message = ERROR_MESSAGES.timeout;
     } else if (error.request) {
       message = ERROR_MESSAGES.network;
     }
