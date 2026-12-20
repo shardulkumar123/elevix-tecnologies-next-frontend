@@ -131,9 +131,9 @@ export function JobsTab() {
 
     const parseListInput = (input: string): string[] => {
       if (!input) return [];
-      // Split by commas or newlines, then clean whitespace and filter out empties
+      // Split only by newlines so commas inside sentences are preserved as-is
       return input
-        .split(/[\n,]+/)
+        .split(/\r?\n/)
         .map((item) => item.trim())
         .filter((item) => item.length > 0);
     };
@@ -557,7 +557,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Responsibilities (Separated by commas or newlines)
+                  Responsibilities (One item per line)
                 </label>
                 <textarea
                   rows={4}
@@ -570,7 +570,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Requirements / Qualifications (Separated by commas or newlines)
+                  Requirements / Qualifications (One item per line)
                 </label>
                 <textarea
                   rows={4}
@@ -583,7 +583,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Tools Used (Separated by commas or newlines)
+                  Tools Used (One item per line)
                 </label>
                 <textarea
                   rows={3}
@@ -596,7 +596,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Required Skills (Separated by commas or newlines)
+                  Required Skills (One item per line)
                 </label>
                 <textarea
                   rows={4}
@@ -609,7 +609,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Preferred Skills (Separated by commas or newlines)
+                  Preferred Skills (One item per line)
                 </label>
                 <textarea
                   rows={3}
@@ -622,7 +622,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Perks & Benefits (Separated by commas or newlines)
+                  Perks & Benefits (One item per line)
                 </label>
                 <textarea
                   rows={3}
@@ -635,7 +635,7 @@ export function JobsTab() {
 
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                  Additional Benefits (Separated by commas or newlines)
+                  Additional Benefits (One item per line)
                 </label>
                 <textarea
                   rows={2}
