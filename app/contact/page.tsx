@@ -10,6 +10,7 @@ import * as yup from "yup";
 import { CheckCircle, Clock, Mail, MapPin, Send } from "lucide-react";
 
 import { useCreateContactQuery } from "@/features/contact/hooks/use-contact";
+import { useCareers } from "@/features/careers/hooks/use-careers";
 import { useIndustries } from "@/features/industries/hooks/use-industries";
 import { useServices } from "@/features/services/hooks/use-services";
 
@@ -34,15 +35,29 @@ type ContactFormData = yup.InferType<typeof contactFormSchema>;
 function ContactFormContent() {
   const searchParams = useSearchParams();
   const initialType = searchParams.get("type") || "";
+  const roleId = searchParams.get("role") || "";
+  const roleTitleParam = searchParams.get("title") || "";
 
   const createQueryMutation = useCreateContactQuery();
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [settings, setSettings] = useState<SystemSettings | null>(null);
 
+  const { data: apiCareers = [] } = useCareers();
   const { data: apiIndustries = [] } = useIndustries();
   const { data: services = [] } = useServices();
 
+  const matchedJob = roleId ? apiCareers.find((job) => job.id === roleId) : undefined;
+  const appliedRoleTitle = matchedJob?.title || roleTitleParam;
+  const roleApplicationOption = appliedRoleTitle
+    ? `Job Application: ${appliedRoleTitle}`
+    : roleId
+      ? "Job Application"
+      : "";
+
   const dynamicOptions = [
+    ...(roleApplicationOption
+      ? [{ value: roleApplicationOption, label: roleApplicationOption }]
+      : []),
     ...apiIndustries.map((ind) => ({ value: ind.name, label: `${ind.name} (Industry Solution)` })),
     ...services.map((srv) => ({ value: srv.name, label: srv.name })),
   ];
@@ -66,6 +81,9 @@ function ContactFormContent() {
 
   const defaultProjectType =
     (() => {
+      if (roleApplicationOption) {
+        return roleApplicationOption;
+      }
       const match = finalOptions.find(
         (opt) => opt.value.toLowerCase() === initialType.toLowerCase()
       );
@@ -94,7 +112,13 @@ function ContactFormContent() {
     if (defaultProjectType) {
       setValue("projectType", defaultProjectType);
     }
-  }, [defaultProjectType, setValue]);
+    if (appliedRoleTitle) {
+      setValue(
+        "message",
+        `Hi Elevix team, I would like to apply for the ${appliedRoleTitle} position.`
+      );
+    }
+  }, [defaultProjectType, appliedRoleTitle, setValue]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

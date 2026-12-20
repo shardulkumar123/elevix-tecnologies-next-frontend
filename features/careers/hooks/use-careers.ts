@@ -13,6 +13,7 @@ export interface CareerBackendModel {
   location: string;
   locationType: "Remote" | "Hybrid" | "Onsite";
   type: string;
+  experienceLevel?: string;
   salaryRange: string;
   description: string;
   responsibilities?: string[];
@@ -34,6 +35,7 @@ export const mapBackendToFrontendJob = (c: CareerBackendModel): Job => ({
   location: c.location,
   locationType: c.locationType,
   type: c.type as Job["type"],
+  experienceLevel: c.experienceLevel,
   salaryRange: c.salaryRange,
   description: c.description,
   responsibilities: c.responsibilities || [],
@@ -54,6 +56,7 @@ export const mapFrontendToBackendCareer = (j: Partial<Job>) => ({
   location: j.location,
   locationType: j.locationType,
   type: j.type,
+  experienceLevel: j.experienceLevel,
   salaryRange: j.salaryRange,
   description: j.description,
   responsibilities: j.responsibilities || [],
@@ -118,6 +121,7 @@ export const useCreateCareer = () => {
           location: newJob.location || "",
           locationType: newJob.locationType || "Remote",
           type: newJob.type || "Full-time",
+          experienceLevel: newJob.experienceLevel,
           salaryRange: newJob.salaryRange || "",
           description: newJob.description || "",
           responsibilities: newJob.responsibilities || [],

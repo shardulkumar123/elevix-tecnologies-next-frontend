@@ -178,7 +178,7 @@ export default function CareersPage() {
                         className="rounded-xl px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold h-10 w-fit"
                         asChild
                       >
-                        <Link href={`/contact?role=${job.id}`}>Apply Now</Link>
+                        <Link href={`/contact?role=${job.id}&title=${encodeURIComponent(job.title)}`}>Apply Now</Link>
                       </Button>
                     </div>
 
