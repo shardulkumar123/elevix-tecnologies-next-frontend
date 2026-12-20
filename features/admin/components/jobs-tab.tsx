@@ -33,6 +33,7 @@ export function JobsTab() {
   const [type, setType] = useState<"Full-time" | "Part-time" | "Contract" | "Internship">(
     "Full-time"
   );
+  const [experienceLevel, setExperienceLevel] = useState("");
   const [salaryRange, setSalaryRange] = useState("");
   const [description, setDescription] = useState("");
   const [responsibilities, setResponsibilities] = useState("");
@@ -67,6 +68,7 @@ export function JobsTab() {
     setLocation("");
     setLocationType("Remote");
     setType("Full-time");
+    setExperienceLevel("");
     setSalaryRange("");
     setDescription("");
     setResponsibilities("");
@@ -88,6 +90,7 @@ export function JobsTab() {
     setLocation(job.location);
     setLocationType(job.locationType);
     setType(job.type);
+    setExperienceLevel(job.experienceLevel || "");
     setSalaryRange(job.salaryRange);
     setDescription(job.description);
     setResponsibilities((job.responsibilities || []).join("\n"));
@@ -149,6 +152,7 @@ export function JobsTab() {
       location,
       locationType,
       type,
+      experienceLevel: experienceLevel.trim() || undefined,
       salaryRange,
       description,
       responsibilities: respArray,
@@ -458,7 +462,28 @@ export function JobsTab() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                    Experience Level
+                  </label>
+                  <input
+                    type="text"
+                    list="experience-level-options"
+                    value={experienceLevel}
+                    onChange={(e) => setExperienceLevel(e.target.value)}
+                    placeholder="e.g. Fresher (0-1 yrs), Mid-Level (2-4 yrs), Senior (5+ yrs)"
+                    className="w-full rounded-xl border border-border bg-muted/10 px-3 py-2 text-xs font-semibold focus:border-indigo-600 focus:outline-none"
+                  />
+                  <datalist id="experience-level-options">
+                    <option value="Internship / Fresher" />
+                    <option value="Entry Level (0-2 years)" />
+                    <option value="Junior (1-3 years)" />
+                    <option value="Mid-Level (2-5 years)" />
+                    <option value="Senior (5+ years)" />
+                    <option value="Lead / Principal" />
+                  </datalist>
+                </div>
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                     Salary Range *
@@ -472,6 +497,9 @@ export function JobsTab() {
                     className="w-full rounded-xl border border-border bg-muted/10 px-3 py-2 text-xs font-semibold focus:border-indigo-600 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
                     Publishing Status

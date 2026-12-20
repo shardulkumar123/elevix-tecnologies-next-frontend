@@ -163,6 +163,11 @@ export default function CareersPage() {
                           <span className="flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" /> {job.type}
                           </span>
+                          {job.experienceLevel && (
+                            <span className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-neutral-700 dark:text-neutral-300 font-medium">
+                              {job.experienceLevel}
+                            </span>
+                          )}
                           <span className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400">
                             <DollarSign className="h-3.5 w-3.5" /> {displaySalary}
                           </span>

@@ -5,6 +5,7 @@ export interface Job {
   location: string;
   locationType: "Remote" | "Hybrid" | "Onsite";
   type: "Full-time" | "Part-time" | "Contract" | "Internship";
+  experienceLevel?: string;
   salaryRange: string;
   description: string;
   responsibilities?: string[];
